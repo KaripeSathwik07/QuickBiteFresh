@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: quickbitefresh
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: QUICKBITE_SECRET_KEY
+        generateValue: true
+      - key: QUICKBITE_HTTPS
+        value: "1"
