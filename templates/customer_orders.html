@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <div class="admin-heading">
+            <div>
+                <a href="{{ url_for('home') }}">← QuickBite home</a>
+                <h2>My orders</h2>
+                <p class="order-intro">Welcome, {{ customer.name }}.</p>
+                <a href="{{ url_for('customer_profile') }}">Edit delivery profile</a>
+                · <a href="{{ url_for('saved_restaurants') }}">Saved restaurants</a>
+            </div>
+            <form method="post" action="{{ url_for('customer_logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Sign out</button>
+            </form>
+        </div>
+        {% for order in orders %}
+        <article class="order-card admin-order">
+            <h3>Order {{ order.order_id }}</h3>
+            <p class="status-badge">{{ order.status }}</p>
+            <p>Total ₹{{ order.total }}</p>
+            <p>Delivery time · {{ order.scheduled_for|delivery_time }}</p>
+            <p class="admin-date">Placed {{ order.created_at }} UTC</p>
+            <p><a href="{{ url_for('customer_order_details', order_id=order.order_id) }}">View order details</a></p>
+            <form class="reorder-form" data-home="{{ url_for('home') }}" method="post" action="{{ url_for('reorder', order_id=order.order_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Reorder</button>
+                <small>Uses current menu prices.</small>
+                <p class="reorder-message" role="status"></p>
+            </form>
+        </article>
+        {% else %}
+        <div class="order-card">No orders yet. Orders placed while signed in will appear here.</div>
+        {% endfor %}
+    </main>
+    <script src="{{ url_for('static', filename='reorder.js') }}"></script>
+</body>
+</html>

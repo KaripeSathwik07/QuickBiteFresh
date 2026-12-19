@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Dashboard | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <div class="admin-heading">
+            <div>
+                <a href="{{ url_for('home') }}">← QuickBite home</a>
+                <h2>Order dashboard</h2>
+                <p class="order-intro">{{ total }} matching order(s)</p>
+                <a href="{{ url_for('admin_menu') }}">Manage menu and prices</a>
+                <a class="report-link" href="{{ url_for('admin_sales') }}">Sales report</a>
+                <a class="report-link" href="{{ url_for('partner_applications') }}">Partner applications</a>
+            </div>
+            <form method="post" action="{{ url_for('admin_logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit">Sign out</button>
+            </form>
+        </div>
+        <form class="report-filter order-search" method="get" action="{{ url_for('admin_orders') }}">
+            <label for="order-query">Search orders</label>
+            <input id="order-query" name="q" value="{{ query }}" maxlength="100" placeholder="Reference, name or phone">
+            <label for="order-status">Status</label>
+            <select id="order-status" name="status">
+                <option value="">All statuses</option>
+                {% for status in statuses %}
+                <option value="{{ status }}" {% if status == selected_status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Search</button>
+            <a href="{{ url_for('admin_orders') }}">Clear</a>
+        </form>
+        {% for message in get_flashed_messages() %}
+        <p class="success-label" role="status">{{ message }}</p>
+        {% endfor %}
+        {% for order in orders %}
+        <article class="order-card admin-order">
+            <div class="admin-heading">
+                <h3>Order {{ order.order_id }}</h3>
+                <span class="status-badge">{{ order.status }}</span>
+            </div>
+            <p class="admin-date">{{ order.created_at }} UTC</p>
+            <div class="admin-order-grid">
+                <div>
+                    <h4>Delivery details</h4>
+                    <p><strong>Name</strong> {{ order.customer_name }}</p>
+                    <p><strong>Phone</strong> {{ order.phone }}</p>
+                    <p><strong>Address</strong> {{ order.address }}</p>
+                    <p><strong>Payment</strong> {{ 'Online' if order.payment_method == 'online' else 'Cash on delivery' }} · {{ order.payment_status }}</p>
+                    {% if order.status in ('Preparing', 'Out for delivery') %}
+                    <form method="post" action="{{ url_for('create_courier_share', order_id=order.order_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Create courier sharing link</button>
+                    </form>
+                    <form method="post" action="{{ url_for('revoke_courier_share', order_id=order.order_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="secondary-btn" type="submit">Revoke sharing link</button>
+                    </form>
+                    {% endif %}
+                    <p><strong>Delivery time</strong> {{ order.scheduled_for|delivery_time }}</p>
+                    {% if order.delivery_instructions %}<p><strong>Instructions</strong> {{ order.delivery_instructions }}</p>{% endif %}
+                </div>
+                <div>
+                    <h4>Order summary</h4>
+                    {% for item in order['items'] %}
+                    <p>{{ item.name }} × {{ item.quantity }} — ₹{{ item.price * item.quantity }}</p>
+                    {% endfor %}
+                    <p>Delivery fee — ₹{{ order.delivery_fee }}</p>
+                    {% if order.discount %}<p>Offer {{ order.coupon }} — −₹{{ order.discount }}</p>{% endif %}
+                    <p><strong>Total — ₹{{ order.total }}</strong></p>
+                </div>
+            </div>
+            {% if order.review %}
+            <section class="review-section">
+                <h4>Customer review</h4>
+                <p>{{ order.review.rating }} / 5</p>
+                {% if order.review.comment %}<p class="review-comment">{{ order.review.comment }}</p>{% endif %}
+            </section>
+            {% endif %}
+            <form class="status-form" method="post" action="{{ url_for('update_status', order_id=order.order_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="q" value="{{ query }}">
+                <input type="hidden" name="filter_status" value="{{ selected_status }}">
+                <input type="hidden" name="page" value="{{ page }}">
+                <label for="status-{{ order.order_id }}">Delivery status</label>
+                <select id="status-{{ order.order_id }}" name="status">
+                    {% for status in statuses %}
+                    <option value="{{ status }}" {% if status == order.status %}selected{% endif %}>{{ status }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Save status</button>
+            </form>
+        </article>
+        {% else %}
+        <div class="order-card">No matching orders. Try clearing your filters.</div>
+        {% endfor %}
+        {% if pages > 1 %}
+        <nav class="pagination" aria-label="Order pages">
+            {% if page > 1 %}<a href="{{ url_for('admin_orders', q=query, status=selected_status, page=page-1) }}">← Previous</a>{% endif %}
+            <span>Page {{ page }} of {{ pages }}</span>
+            {% if page < pages %}<a href="{{ url_for('admin_orders', q=query, status=selected_status, page=page+1) }}">Next →</a>{% endif %}
+        </nav>
+        {% endif %}
+    </main>
+</body>
+</html>

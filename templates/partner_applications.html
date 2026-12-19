@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner applications | QuickBite</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="order-page">
+<a href="{{ url_for('admin_orders') }}">← Admin dashboard</a><h2>Partner applications</h2>
+{% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+{% for application in applications %}
+<article class="order-card admin-order">
+<h3>{{ application.name }} · {{ application.status }}</h3>
+<p>{{ application.cuisine }} · {{ application.address }}</p><p>{{ application.email }}</p>
+{% for item in application.menu %}<p>{{ item.name }} · ₹{{ item.price }} · {{ 'Veg' if item.vegetarian else 'Nonveg' }} · {{ item.description }}</p>{% endfor %}
+{% if application.status == 'Pending' %}
+<form method="post" action="{{ url_for('review_partner', application_id=application.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button name="action" value="approve">Approve</button><button name="action" value="reject" class="secondary-btn">Reject</button>
+</form>
+{% endif %}
+</article>
+{% else %}<p>No applications yet.</p>{% endfor %}
+</main></body></html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Report | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <a href="{{ url_for('admin_orders') }}">← Order dashboard</a>
+        <h2>Sales report</h2>
+        <p class="order-intro">Reports use the order placement date in India Standard Time. Delivered value includes delivery fees.</p>
+        <form class="report-filter" method="get">
+            <label for="period">Period</label>
+            <select id="period" name="period">
+                {% for value, label in [('7', 'Last 7 days'), ('30', 'Last 30 days'), ('90', 'Last 90 days'), ('all', 'All time')] %}
+                <option value="{{ value }}" {% if period == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">View report</button>
+        </form>
+        {% if start %}<p class="admin-date">{{ start }} to {{ today }} IST</p>{% endif %}
+        <div class="report-stats">
+            <section class="order-card"><h3>All orders</h3><p>{{ order_count }}</p></section>
+            <section class="order-card"><h3>Delivered orders</h3><p>{{ delivered_count }}</p></section>
+            <section class="order-card"><h3>Delivered value</h3><p>₹{{ "{:,}".format(delivered_value) }}</p></section>
+        </div>
+        <section class="order-card report-section">
+            <h3>Orders by status</h3>
+            <table class="report-table">
+                <thead><tr><th scope="col">Status</th><th scope="col">Orders</th></tr></thead>
+                <tbody>
+                    {% for status in statuses %}
+                    <tr><th scope="row">{{ status }}</th><td>{{ counts.get(status, 0) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        <section class="order-card report-section">
+            <h3>Best-selling dishes</h3>
+            <p class="admin-date">Top 10 by quantity in delivered orders. Dish value excludes delivery fees.</p>
+            {% if dishes %}
+            <table class="report-table">
+                <thead><tr><th scope="col">Dish</th><th scope="col">Quantity</th><th scope="col">Dish value</th></tr></thead>
+                <tbody>
+                    {% for dish in dishes %}
+                    <tr><th scope="row">{{ dish.name }}</th><td>{{ dish.quantity }}</td><td>₹{{ "{:,}".format(dish.value) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No delivered dishes in this period.</p>
+            {% endif %}
+        </section>
+        <section class="order-card report-section">
+            <h3>Delivered value by day</h3>
+            {% if daily %}
+            <table class="report-table">
+                <thead><tr><th scope="col">Order date</th><th scope="col">Delivered orders</th><th scope="col">Value</th></tr></thead>
+                <tbody>
+                    {% for day in daily %}
+                    <tr><th scope="row">{{ day.day }}</th><td>{{ day.count }}</td><td>₹{{ "{:,}".format(day.value) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No delivered orders in this period.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

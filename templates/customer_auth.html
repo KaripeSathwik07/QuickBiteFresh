@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Register' if mode == 'register' else 'Sign In' }} | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <div class="order-card tracking-card">
+            <a href="{{ url_for('home') }}">← QuickBite home</a>
+            <h2>{{ 'Create an account' if mode == 'register' else 'Customer sign in' }}</h2>
+            {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                {% if mode == 'register' %}
+                <label for="name">Your name</label>
+                <input id="name" name="name" value="{{ name }}" autocomplete="name" maxlength="100" required>
+                {% endif %}
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" maxlength="254" required>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" maxlength="128" {% if mode == 'register' %}minlength="12"{% endif %} required>
+                {% if mode == 'register' %}<p class="admin-date">Use at least 12 characters.</p>{% endif %}
+                <button type="submit">{{ 'Create account' if mode == 'register' else 'Sign in' }}</button>
+            </form>
+            {% if mode == 'register' %}
+            <p class="admin-date">Already registered? <a href="{{ url_for('customer_login') }}">Sign in</a></p>
+            {% else %}
+            <p class="admin-date">New to QuickBite? <a href="{{ url_for('customer_register') }}">Create an account</a></p>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

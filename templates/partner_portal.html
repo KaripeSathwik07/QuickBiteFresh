@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner portal | QuickBite</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="order-page"><div class="order-card tracking-card">
+<a href="{{ url_for('home') }}">← QuickBite home</a>
+<h2>Restaurant partner portal</h2>
+{% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+{% if not customer %}
+<p>Sign in with your QuickBite account to apply as a restaurant partner.</p>
+<a href="{{ url_for('customer_login') }}">Sign in</a> · <a href="{{ url_for('customer_register') }}">Create account</a>
+{% else %}
+<p>Signed in as {{ customer.email }}</p>
+{% for application in applications %}
+<p>{{ application.name }} · <strong>{{ application.status }}</strong></p>
+{% endfor %}
+{% if restaurant %}
+<h3>Recent orders</h3>
+{% for order in partner_orders %}
+<p>{{ order.order_id }} · {{ order.name }} × {{ order.quantity }} · {{ order.status }} · {{ order.scheduled_for|delivery_time }}</p>
+{% else %}<p>No orders yet.</p>{% endfor %}
+<h3>Manage {{ restaurant.name }}</h3>
+{% for item in items %}
+<form class="admin-form address-entry" method="post" action="{{ url_for('partner_menu_update') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="name" value="{{ item.name }}">
+<h4>{{ item.name }}</h4>
+<label>Price ₹ <input type="number" name="price" min="1" max="100000" value="{{ item.price }}" required></label>
+<label>Availability <select name="available"><option value="1" {% if item.available %}selected{% endif %}>Available</option><option value="0" {% if not item.available %}selected{% endif %}>Sold out</option></select></label>
+<button type="submit">Save item</button>
+</form>
+{% endfor %}
+{% elif not applications or applications[0].status == 'Rejected' %}
+<form method="post" class="admin-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Restaurant name <input name="name" minlength="2" maxlength="80" required></label>
+<label>Cuisine <input name="cuisine" minlength="2" maxlength="30" required></label>
+<label>Restaurant address <textarea name="address" minlength="5" maxlength="500" required></textarea></label>
+<label>Menu items <textarea name="menu" rows="6" maxlength="6000" placeholder="Paneer Wrap | 150 | veg | Grilled paneer wrap" required></textarea></label>
+<p>Enter one dish per line using Dish | Price in rupees | veg or nonveg | Description. Dish names must be unique across QuickBite.</p>
+<button type="submit">Submit application</button>
+</form>
+{% else %}
+<p>Your application is awaiting admin review.</p>
+{% endif %}
+{% endif %}
+</div></main></body></html>

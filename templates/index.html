@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickBite | Discover Great Food</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="nav-inner">
+            <a class="brand" href="#homePage" onclick="goHome()" aria-label="QuickBite home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18M18 3c-3 3-4 7-4 11h4m0-11v18"/>
+                    </svg>
+                </span>
+                <span>Quick<span class="brand-accent">Bite</span></span>
+            </a>
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="#homePage" onclick="goHome()">Discover</a>
+                <a href="#restaurants" onclick="goHome()">Restaurants</a>
+                <a href="{{ url_for('track_order') }}">Track order</a>
+            </nav>
+            <div class="nav-actions">
+                {% if customer %}
+                <a class="nav-profile" href="{{ url_for('saved_restaurants') }}">Saved</a>
+                <a class="nav-account" href="{{ url_for('customer_orders') }}">My orders</a>
+                <a class="nav-profile" href="{{ url_for('customer_profile') }}">Profile</a>
+                <form method="post" action="{{ url_for('customer_logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="nav-profile" type="submit">Sign out</button>
+                </form>
+                {% else %}
+                <a class="nav-account" href="{{ url_for('customer_login') }}">Sign in</a>
+                {% endif %}
+                <button class="cart-btn" type="button" onclick="openCart()" aria-label="Open cart">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M3 4h2l2 11h11l3-8H6M9 20h.01M17 20h.01" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Cart <span id="cartCount">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="homePage">
+        <section class="discovery-hero">
+            <div class="discovery-hero-inner">
+                <div class="hero-copy">
+                    <p class="hero-location">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+                        </svg>
+                        Hyderabad
+                    </p>
+                    <h1>Your next favourite<br>meal is here.</h1>
+                    <p class="hero-description">Discover local restaurants and order food you love.</p>
+                    <form class="discovery-search" id="restaurantSearchForm" role="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5" stroke-linecap="round"/>
+                        </svg>
+                        <label class="visually-hidden" for="restaurantSearch">Search restaurants, cuisines or dishes</label>
+                        <input id="restaurantSearch" type="search" placeholder="Search restaurants, cuisines or dishes">
+                        <button id="searchButton" type="submit">Search</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+        <div class="discovery-content">
+            <section class="cuisine-section" aria-labelledby="cuisine-heading">
+                <div class="section-heading">
+                    <div><p class="section-kicker">BROWSE THE MENU</p><h2 id="cuisine-heading">Explore by cuisine</h2></div>
+                </div>
+                <div class="cuisine-filters" aria-label="Filter restaurants by cuisine">
+                    <button class="cuisine-filter active" type="button" data-category="All" aria-pressed="true">
+                        <span class="filter-all" aria-hidden="true">▦</span><span>All cuisines</span>
+                    </button>
+                    {% for card in cards %}
+                    <button class="cuisine-filter" type="button" data-category="{{ card.category }}" aria-pressed="false">
+                        <img src="{{ url_for('static', filename='images/' ~ card.image) }}" alt="">
+                        <span>{{ card.category }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </section>
+            <section class="offers-section" aria-labelledby="offers-heading">
+                <div class="section-heading"><div><p class="section-kicker">SAVE ON YOUR ORDER</p><h2 id="offers-heading">Today’s offers</h2></div></div>
+                <div class="offer-grid">
+                    {% for code, offer in offers.items() %}
+                    <article class="offer-card">
+                        <strong>{{ offer.label }}</strong>
+                        <span>Minimum order ₹{{ offer.minimum }}</span>
+                        <code>{{ code }}</code>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+            <section class="restaurant-section" id="restaurants" aria-labelledby="restaurants-heading">
+                <div class="section-heading">
+                    <div><p class="section-kicker">LOCAL PICKS</p><h2 id="restaurants-heading">Restaurants near you</h2></div>
+                    <span class="result-count" id="resultCount">{{ cards|length }} restaurants</span>
+                </div>
+                <div class="sort-controls">
+                    <label for="restaurantSort">Sort by</label>
+                    <select id="restaurantSort">
+                        <option value="recommended">Recommended</option>
+                        <option value="rating">Highest rated</option>
+                        <option value="time">Fastest delivery</option>
+                    </select>
+                </div>
+                <div class="restaurant-grid" id="restaurantGrid">
+                    {% for card in cards %}
+                    <div class="restaurant-tile">
+                    <button class="restaurant-card" type="button" data-name="{{ card.name }}" data-category="{{ card.category }}"
+                        data-rating="{{ card.rating }}" data-time="{{ card.time.split()[0] }}"
+                        data-search="{{ card.name }} {{ card.cuisine }} {{ restaurants[card.name].menu | map(attribute='name') | join(' ') }}"
+                        onclick="openRestaurant(this.dataset.name)">
+                        <span class="card-photo">
+                            <img src="{{ url_for('static', filename='images/' ~ card.image) }}" alt="" loading="lazy">
+                            <span class="delivery-time">{{ card.time }}</span>
+                        </span>
+                        <span class="card-body">
+                            <span class="card-title-row">
+                                <strong>{{ card.name }}</strong>
+                                {% if card.rating == '0' %}<span class="rating-badge">New</span>
+                                {% else %}<span class="rating-badge" aria-label="Rating {{ card.rating }} out of 5">★ {{ card.rating }}</span>{% endif %}
+                            </span>
+                            <span class="card-cuisine">{{ card.cuisine }}</span>
+                            <span class="card-location">Hyderabad <span aria-hidden="true">·</span> Delivery available</span>
+                        </span>
+                    </button>
+                    {% if customer %}
+                    <form class="save-restaurant-form" method="post" action="{{ url_for('update_saved_restaurant') }}"
+                          data-restaurant="{{ card.name }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="restaurant" value="{{ card.name }}">
+                        <input type="hidden" name="saved" value="{{ '0' if card.name in saved else '1' }}">
+                        <button class="save-heart {{ 'is-saved' if card.name in saved else '' }}" type="submit"
+                                aria-pressed="{{ 'true' if card.name in saved else 'false' }}"
+                                aria-label="Save {{ card.name }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.5-8.8 10.9-8.8 10.9S3.2 13.1 3.2 8.6a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"/></svg>
+                        </button>
+                    </form>
+                    {% else %}
+                    <a class="save-heart guest-heart" href="{{ url_for('customer_login') }}" aria-label="Sign in to save {{ card.name }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 4.5-8.8 10.9-8.8 10.9S3.2 13.1 3.2 8.6a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z"/></svg>
+                    </a>
+                    {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <p id="saveMessage" class="search-message" role="status"></p>
+                <p id="searchMessage" class="search-message" role="status"></p>
+            </section>
+        </div>
+    </main>
+
+<section id="restaurantDetails" style="display: none;">
+    <button onclick="closeRestaurant()">← Back to Restaurants</button>
+
+    <img id="detailImage" class="detail-image" alt="">
+    <h2 id="detailName"></h2>
+    <p id="detailCuisine"></p>
+    <p id="detailRating"></p>
+
+<h3>Our Menu</h3>
+<label class="vegetarian-filter"><input type="checkbox" id="vegetarianOnly"> Vegetarian items only</label>
+
+<div id="menuItems"></div>
+
+</section>
+
+<section id="cartSection" style="display: none;">
+    <button onclick="closeCart()">← Continue Shopping</button>
+
+    <h2>Your Shopping Cart 🛒</h2>
+
+    <div id="cartItems"></div>
+
+    <h3 id="cartTotal">Total: ₹0</h3>
+
+    <button id="checkoutButton" onclick="checkout()">Proceed to Checkout</button>
+</section>
+
+
+<section id="checkoutSection" class="order-page" hidden>
+    <button class="secondary-btn" type="button" onclick="openCart()">← Back to Cart</button>
+    <h2>Checkout</h2>
+    <p class="order-intro">Enter your delivery details and review your order.</p>
+    <div class="checkout-grid">
+        <form id="checkoutForm" class="order-card">
+            <h3>Delivery details</h3>
+            <label for="customerName">Customer name</label>
+            <input id="customerName" name="name" value="{{ customer.name if customer else '' }}" autocomplete="name" maxlength="100" required>
+            <label for="customerPhone">Phone number</label>
+            <input id="customerPhone" name="phone" type="tel" value="{{ customer.phone if customer else '' }}" autocomplete="tel" maxlength="25" required>
+            {% if addresses %}
+            <label for="savedAddress">Saved addresses</label>
+            <select id="savedAddress">
+                <option value="">Choose an address</option>
+                {% for address in addresses %}
+                <option value="{{ address.address }}">{{ address.label }} · {{ address.address }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            <label for="deliveryAddress">Delivery address</label>
+            <textarea id="deliveryAddress" name="address" autocomplete="street-address" minlength="5" maxlength="500" rows="4" required>{{ customer.address if customer else '' }}</textarea>
+            <label for="deliverySchedule">Delivery time</label>
+            <select id="deliverySchedule" name="scheduled_for" aria-describedby="scheduleHelp">
+                <option value="">As soon as possible</option>
+            </select>
+            <p id="scheduleHelp" class="schedule-help" role="status">Choose a later time in India Standard Time (IST).</p>
+            <label for="deliveryInstructions">Delivery instructions (optional)</label>
+            <textarea id="deliveryInstructions" name="delivery_instructions" maxlength="300" rows="2" placeholder="For example, call on arrival"></textarea>
+            <label for="paymentMethod">Payment method</label>
+            <select id="paymentMethod" name="payment_method">
+                <option value="cash">Cash on delivery</option>
+                {% if payments_enabled %}<option value="online">Pay online with Razorpay</option>{% endif %}
+            </select>
+            <p id="checkoutError" class="form-error" role="alert"></p>
+            <button id="placeOrderButton" type="submit">Place Order</button>
+        </form>
+        <aside class="order-card">
+            <h3>Order summary</h3>
+            <div class="coupon-controls">
+                <label for="couponCode">Offer code</label>
+                <div><input id="couponCode" maxlength="30" placeholder="SAVE10"><button id="applyCoupon" type="button">Apply</button></div>
+                <p id="couponMessage" role="status"></p>
+            </div>
+            <div id="summaryItems"></div>
+            <div class="price-line"><span>Subtotal</span><span id="summarySubtotal"></span></div>
+            <div class="price-line"><span>Delivery fee</span><span id="summaryFee"></span></div>
+            <div class="price-line" id="discountLine" hidden><span>Offer discount</span><span id="summaryDiscount"></span></div>
+            <div class="price-line final-total"><strong>Final payable amount</strong><strong id="summaryTotal"></strong></div>
+        </aside>
+    </div>
+</section>
+
+<section id="confirmationSection" class="order-page" hidden>
+    <div class="order-card confirmation-card">
+        <p class="success-label">Order confirmed</p>
+        <h2>Thank you for your order!</h2>
+        <p id="confirmationMessage"></p>
+        <div id="confirmationDetails"></div>
+        <a class="track-link" href="{{ url_for('track_order') }}">Track this order</a>
+        <button type="button" onclick="goHome()">Continue Shopping</button>
+    </div>
+</section>
+
+    <footer id="about">
+        <h2>QuickBite</h2>
+        <p>Good food. Great moments. Delivered.</p>
+        <p class="photo-credit">Food photography from <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
+        <p>© 2026 QuickBite Fresh</p>
+        <p><a href="{{ url_for('partner_portal') }}">Restaurant partner portal</a></p>
+        <p><a class="admin-link" href="{{ url_for('admin_login') }}">Admin sign in</a></p>
+    </footer>
+
+<script>
+    const restaurantData = {{ restaurants | tojson }};
+    const restaurantImages = {
+        {% for card in cards %}
+        {{ card.name|tojson }}: {{ url_for('static', filename='images/' ~ card.image)|tojson }},
+        {% endfor %}
+    };
+    const deliveryFee = {{ delivery_fee | tojson }};
+    const checkoutCsrf = {{ csrf_token | tojson }};
+</script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

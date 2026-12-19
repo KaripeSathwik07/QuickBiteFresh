@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Order | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <div class="order-card tracking-card">
+            <a href="{{ url_for('home') }}">← QuickBite home</a>
+            <h2>Track your order</h2>
+            <p class="order-intro">Enter the reference from your confirmation and the phone number used at checkout.</p>
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="order-id">Order reference</label>
+                <input id="order-id" name="order_id" value="{{ reference }}" maxlength="10" placeholder="10-character reference" required>
+                <label for="tracking-phone">Phone number</label>
+                <input id="tracking-phone" name="phone" type="tel" maxlength="25" autocomplete="tel" value="{{ phone }}" required>
+                <button type="submit">Check status</button>
+            </form>
+            {% if error %}
+            <p class="form-error" role="alert">{{ error }}</p>
+            {% endif %}
+            {% if result %}
+            <section class="tracking-result" aria-live="polite">
+                <h3>Order {{ result.order_id }}</h3>
+                <p class="status-badge" id="trackingCurrent">Current status · {{ result.status }}</p>
+                {% if result.status == 'Cancelled' %}
+                <p>This order has been cancelled.</p>
+                {% else %}
+                <ol class="tracking-steps">
+                    {% for status in statuses if status != 'Cancelled' %}
+                    <li data-status="{{ status }}" class="{% if loop.index0 <= statuses.index(result.status) %}step-complete{% endif %}">
+                        {{ status }}{% if status == result.status %} · Current{% endif %}
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% endif %}
+                <div id="courierLocation" hidden>
+                    <p id="locationAccuracy"></p>
+                    <a id="locationMap" target="_blank" rel="noopener noreferrer">Open courier location on OpenStreetMap</a>
+                </div>
+                <p class="admin-date">Placed {{ result.created_at }} UTC</p>
+            </section>
+            {% endif %}
+        </div>
+    </main>
+    {% if result %}
+    <script src="{{ url_for('static', filename='tracking.js') }}" defer></script>
+    {% endif %}
+</body>
+</html>

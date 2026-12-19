@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Restaurants | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <a href="{{ url_for('home') }}">← QuickBite home</a>
+        <h2>Saved restaurants</h2>
+        <p class="order-intro">Your favourite places, ready whenever you are.</p>
+        <div class="restaurant-grid">
+            {% for card in cards %}
+            <article class="saved-card">
+                <a class="restaurant-card" href="{{ url_for('home', restaurant=card.name) }}">
+                    <span class="card-photo">
+                        <img src="{{ url_for('static', filename='images/' ~ card.image) }}" alt="">
+                        <span class="delivery-time">{{ card.time }}</span>
+                    </span>
+                    <span class="card-body">
+                        <span class="card-title-row"><strong>{{ card.name }}</strong><span class="rating-badge">{{ 'New' if card.rating == '0' else '★ ' ~ card.rating }}</span></span>
+                        <span class="card-cuisine">{{ card.cuisine }}</span>
+                    </span>
+                </a>
+                <form method="post" action="{{ url_for('update_saved_restaurant') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="restaurant" value="{{ card.name }}">
+                    <input type="hidden" name="saved" value="0">
+                    <input type="hidden" name="return_to" value="saved">
+                    <button class="secondary-btn" type="submit">Remove from saved</button>
+                </form>
+            </article>
+            {% else %}
+            <div class="order-card">
+                <p>You haven't saved any restaurants yet.</p>
+                <a href="{{ url_for('home') }}#restaurants">Explore restaurants</a>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+</body>
+</html>

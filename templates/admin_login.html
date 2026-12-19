@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Sign In | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <div class="order-card admin-login">
+            <a href="{{ url_for('home') }}">← Back to QuickBite</a>
+            <h2>Admin sign in</h2>
+            {% for message in get_flashed_messages() %}
+            <p class="form-error" role="alert">{{ message }}</p>
+            {% endfor %}
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="password">Admin password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button type="submit">Sign in</button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Management | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <a href="{{ url_for('admin_orders') }}">← Order dashboard</a>
+        <h2>Menu management</h2>
+        <p class="order-intro">Update prices and mark dishes sold out to prevent new orders.</p>
+        {% for message in get_flashed_messages() %}
+        <p class="success-label" role="status">{{ message }}</p>
+        {% endfor %}
+        {% for restaurant, details in restaurants.items() %}
+        <section class="order-card admin-order">
+            <h3>{{ restaurant }}</h3>
+            {% for item in details.menu %}
+            <div class="menu-item">
+                <div>
+                    <strong>{{ item.name }}</strong>
+                    <p>₹{{ item.price }} · {{ 'Sold out' if item.name in unavailable else 'Available' }}</p>
+                </div>
+                <div class="menu-controls">
+                <form class="price-form" method="post" action="{{ url_for('admin_price') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="name" value="{{ item.name }}">
+                    <label for="price-{{ loop.index }}-{{ restaurant|replace(' ', '-') }}">Price ₹</label>
+                    <input id="price-{{ loop.index }}-{{ restaurant|replace(' ', '-') }}" name="price" type="number" min="1" max="100000" step="1" value="{{ item.price }}" required>
+                    <button name="action" value="save" type="submit">Save price</button>
+                    <button name="action" value="reset" type="submit" formnovalidate>Reset price</button>
+                </form>
+                <form method="post" action="{{ url_for('admin_menu') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="name" value="{{ item.name }}">
+                    <input type="hidden" name="available" value="{{ '1' if item.name in unavailable else '0' }}">
+                    <button type="submit">{{ 'Mark available' if item.name in unavailable else 'Mark sold out' }}</button>
+                </form>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+        {% endfor %}
+    </main>
+</body>
+</html>

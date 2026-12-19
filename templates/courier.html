@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courier location | QuickBite</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="order-page"><div class="order-card tracking-card">
+<h2>Share delivery location</h2>
+<p>Start sharing only when you are ready to share your location with the customer for this delivery. You can stop at any time.</p>
+<button id="startSharing" type="button">Start sharing</button>
+<button id="stopSharing" type="button" class="secondary-btn" disabled>Stop sharing</button>
+<p id="courierStatus" role="status"></p>
+</div></main>
+<script src="{{ url_for('static', filename='courier.js') }}" defer></script>
+</body></html>

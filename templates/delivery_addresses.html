@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Addresses | QuickBite</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="order-page">
+        <div class="order-card tracking-card">
+            <a href="{{ url_for('customer_profile') }}">← Delivery profile</a>
+            <h2>Saved addresses</h2>
+            <p class="order-intro">Keep up to five delivery addresses for faster checkout.</p>
+            {% for message in get_flashed_messages() %}
+            <p role="status">{{ message }}</p>
+            {% endfor %}
+            {% for address in addresses %}
+            <article class="address-entry">
+                <h3>{{ address.label }}</h3>
+                <p>{{ address.address }}</p>
+                <form method="post" action="{{ url_for('remove_address', address_id=address.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="secondary-btn" type="submit">Remove</button>
+                </form>
+            </article>
+            {% else %}
+            <p>No addresses saved yet.</p>
+            {% endfor %}
+            <form method="post" class="admin-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="addressLabel">Address label</label>
+                <input id="addressLabel" name="label" maxlength="30" placeholder="Home or Work" required>
+                <label for="newAddress">Delivery address</label>
+                <textarea id="newAddress" name="address" maxlength="500" minlength="5" rows="4" required></textarea>
+                <button type="submit">Save address</button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>
